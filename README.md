@@ -1,4 +1,4 @@
-# alemon-yumepic
+# alemon-萌绘插件
 
 基于 AlemonJS 的生图插件，支持文生图与图生图。
 
@@ -124,7 +124,6 @@ npm test
 - `/萌绘生图 群每日上限 20`：设置每群每日最大生成图片数。
 - 限额设置为 `0` 表示不限量。
 
-成功生成并回图后才会记录用量，用量持久化到 `data/usage.json`，按本地日期自动切换。
 
 兼容旧命令仍保留：`/st`、`/tst`、`/stcfg`，新部署建议统一使用 `/萌绘生图 xxx`。
 
@@ -178,4 +177,3 @@ Authorization: Bearer <apiKey>
 ## 参考
 
 - [AlemonJS](https://alemonjs.com/)
-- [alemon-yumepic](https://github.com/xishouyunxing/alemon-yumepic)
