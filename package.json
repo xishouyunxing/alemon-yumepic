@@ -1,0 +1,33 @@
+{
+  "name": "alemonjs-image-plugin",
+  "version": "0.1.0",
+  "description": "AlemonJS image generation plugin",
+  "main": "lib/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "lvy build",
+    "dev": "lvy app.ts",
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./package": "./package.json"
+  },
+  "dependencies": {
+    "alemonjs": "^2.1.91"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "lvyjs": "^0.3.0-alpha.2",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "keywords": [
+    "alemonjs",
+    "image-generation"
+  ]
+}

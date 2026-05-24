@@ -1,0 +1,4 @@
+interface:
+  display_name: "AlemonJS Development"
+  short_description: "Build AlemonJS bot routes, hooks, modules."
+  default_prompt: "Use the AlemonJS development manual skill to implement or review response handlers, routers, hooks, events, modules, HTTP routes, config, and scheduled tasks."
