@@ -2,90 +2,124 @@ import { useEvent, useHistory, useMessage } from 'alemonjs'
 import { buildProviderRequest, parseCommand } from '../commands'
 import { handleChineseConfigCommand } from '../config-command'
 import { loadConfig, missingConfig } from '../config'
+import { buildHelpText } from '../help-text'
 import { extractInputImages } from '../images'
 import { checkGenerationPolicy } from '../policy'
+import { addCustomPreset, findPreset, formatPresetList, loadAllPresets } from '../presets'
 import { generateEdit, generateText } from '../provider'
 import { sendImages, sendText } from '../reply'
 import { recordUsage } from '../usage'
-import { HELP_TEXT } from './help'
-
-const CONFIG_ACTIONS = new Set([
-  '地址',
-  '接口',
-  'baseURL',
-  '模型',
-  '模型ID',
-  '密钥',
-  'key',
-  'apikey',
-  'apiKey',
-  '查看',
-  '清除密钥',
-  '清空密钥',
-  '总开关',
-  '群开关',
-  '拉黑群',
-  '取消拉黑群',
-  '群黑名单',
-  '每日上限',
-  '群每日上限'
-])
+import { parseYumepicIntent } from '../yumepic-command'
 
 export default async () => {
   const [event, next] = useEvent({
     selects: ['message.create', 'private.message.create']
   })
-  const command = parseCommand(event.current?.MessageText, '萌绘生图')
+  const command = parseCommand(event.current?.MessageText, '萌绘')
   if (!event.match.selects || !command.matched) {
     next()
     return
   }
 
   const [message] = useMessage()
-  const [action = '', ...rest] = command.prompt.trim().split(/\s+/)
-  const prompt = rest.join(' ').trim()
+  const presets = await loadAllPresets()
+  const intent = parseYumepicIntent(command.prompt, presets.map(preset => preset.name))
 
-  if (!action || action === '帮助' || action.toLowerCase() === 'help') {
-    await sendText(message, HELP_TEXT)
+  if (intent.type === 'help') {
+    await sendText(message, await buildHelpText())
     return
   }
 
-  if (action === '文生图') {
-    await handleTextGeneration(message, event.current, prompt)
+  if (intent.type === 'text') {
+    await handleTextGeneration(message, event.current, intent.prompt)
     return
   }
 
-  if (action === '图生图') {
+  if (intent.type === 'image') {
     const [history] = useHistory()
-    await handleImageGeneration(message, event.current, history, prompt)
+    await handleImageGeneration(message, event.current, history, intent.prompt)
     return
   }
 
-  if (CONFIG_ACTIONS.has(action)) {
+  if (intent.type === 'preset-list') {
+    await sendText(message, formatPresetList(presets))
+    return
+  }
+
+  if (intent.type === 'add-preset') {
     if (!event.current?.IsMaster) {
-      await sendText(message, '无权限：只有机器人主人可以修改萌绘生图配置。')
+      await sendText(message, '无权限：只有机器人主人可以增加预设。')
       return
     }
-    const output = await handleChineseConfigCommand(command.prompt, {
+    await handleAddPreset(message, intent.name, intent.prompt)
+    return
+  }
+
+  if (intent.type === 'config') {
+    if (!event.current?.IsMaster) {
+      await sendText(message, '无权限：只有机器人主人可以修改萌绘配置。')
+      return
+    }
+    const output = await handleChineseConfigCommand(intent.input, {
       groupId: typeof event.current?.GuildId === 'string' ? event.current.GuildId : ''
     })
     await sendText(message, output)
     return
   }
 
-  await sendText(message, HELP_TEXT)
+  if (intent.type === 'preset') {
+    const preset = await findPreset(intent.name)
+    if (!preset) {
+      await sendText(message, '未找到该预设。发送 /萌绘help 查看可用预设。')
+      return
+    }
+    const [history] = useHistory()
+    await handleAutoPresetGeneration(message, event.current, history, preset.prompt)
+    return
+  }
+
+  await sendText(message, '未识别的萌绘命令。发送 /萌绘help 查看帮助。')
+}
+
+async function handleAddPreset(message: MessageSender, name: string, prompt: string) {
+  const result = await addCustomPreset(name, prompt)
+  if (result === 'invalid') {
+    await sendText(message, '用法：/萌绘 增加预设 <名字> <提示词>')
+    return
+  }
+  if (result === 'system-conflict') {
+    await sendText(message, '系统预设不可覆盖，请换一个预设名字。')
+    return
+  }
+  await sendText(message, result === 'created' ? `已增加预设：${name}` : `已更新预设：${name}`)
+}
+
+async function handleAutoPresetGeneration(message: MessageSender, current: unknown, history: HistoryReader, prompt: string) {
+  let images: InputImages = []
+  try {
+    images = await extractInputImages(current as any, history)
+  } catch {
+    images = []
+  }
+
+  if (images.length > 0) {
+    await handleImageGeneration(message, current, history, prompt, images)
+    return
+  }
+
+  await handleTextGeneration(message, current, prompt)
 }
 
 async function handleTextGeneration(message: MessageSender, current: unknown, prompt: string) {
   if (!prompt) {
-    await sendText(message, '用法：/萌绘生图 文生图 <提示词>')
+    await sendText(message, '用法：/萌绘 文生图 <提示词>')
     return
   }
 
   const config = await loadConfig()
   const missing = missingConfig(config)
   if (missing.length > 0) {
-    await sendText(message, `缺少配置：${missing.join(', ')}。请使用 /萌绘生图 地址、模型、密钥 配置。`)
+    await sendText(message, `缺少配置：${missing.join(', ')}。请使用 /萌绘 地址、模型、密钥 配置。`)
     return
   }
 
@@ -107,16 +141,16 @@ async function handleTextGeneration(message: MessageSender, current: unknown, pr
   }
 }
 
-async function handleImageGeneration(message: MessageSender, current: unknown, history: HistoryReader, prompt: string) {
+async function handleImageGeneration(message: MessageSender, current: unknown, history: HistoryReader, prompt: string, inputImages?: InputImages) {
   if (!prompt) {
-    await sendText(message, '用法：/萌绘生图 图生图 <提示词>，并在当前消息带图或回复图片消息。')
+    await sendText(message, '用法：/萌绘 图生图 <提示词>，并在当前消息带图或回复图片消息。')
     return
   }
 
   const config = await loadConfig()
   const missing = missingConfig(config)
   if (missing.length > 0) {
-    await sendText(message, `缺少配置：${missing.join(', ')}。请使用 /萌绘生图 地址、模型、密钥 配置。`)
+    await sendText(message, `缺少配置：${missing.join(', ')}。请使用 /萌绘 地址、模型、密钥 配置。`)
     return
   }
 
@@ -126,12 +160,14 @@ async function handleImageGeneration(message: MessageSender, current: unknown, h
     return
   }
 
-  let images
-  try {
-    images = await extractInputImages(current as any, history)
-  } catch (error) {
-    await sendText(message, `读取参考图失败：${(error as Error).message}`)
-    return
+  let images = inputImages
+  if (!images) {
+    try {
+      images = await extractInputImages(current as any, history)
+    } catch (error) {
+      await sendText(message, `读取参考图失败：${(error as Error).message}`)
+      return
+    }
   }
 
   if (images.length === 0) {
@@ -153,3 +189,4 @@ async function handleImageGeneration(message: MessageSender, current: unknown, h
 
 type MessageSender = Parameters<typeof sendText>[0]
 type HistoryReader = Parameters<typeof extractInputImages>[1]
+type InputImages = Awaited<ReturnType<typeof extractInputImages>>
