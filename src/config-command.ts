@@ -111,6 +111,13 @@ export async function handleConfigCommand(input: string, context: ConfigCommandC
   }
 }
 
+export async function handleChineseConfigCommand(input: string, context: ConfigCommandContext = {}): Promise<string> {
+  const normalized = normalizeChineseConfigInput(input)
+  if (!normalized) return chineseConfigUsage()
+  const output = await handleConfigCommand(normalized, context)
+  return output.startsWith('Usage:') ? chineseConfigUsage() : output
+}
+
 function formatConfigShow(config: ReturnType<typeof redactConfig>): string {
   return [
     `baseURL: ${config.baseURL}`,
@@ -144,4 +151,69 @@ function parseLimit(value: string | undefined): number | null {
 
 function formatLimit(value: number): string {
   return value > 0 ? String(value) : 'unlimited'
+}
+
+function normalizeChineseConfigInput(input: string): string {
+  const [action = '', ...rest] = input.trim().split(/\s+/)
+  const value = rest.join(' ')
+
+  switch (action) {
+    case '地址':
+    case '接口':
+    case 'baseURL':
+      return `baseURL ${value}`.trim()
+    case '模型':
+    case '模型ID':
+      return `model ${value}`.trim()
+    case '密钥':
+    case 'key':
+    case 'apikey':
+    case 'apiKey':
+      return `key ${value}`.trim()
+    case '查看':
+      return 'show'
+    case '清除密钥':
+    case '清空密钥':
+      return 'clear key'
+    case '总开关':
+      return `enable ${normalizeChineseSwitch(rest[0]) || ''}`.trim()
+    case '群开关':
+      return ['group', normalizeChineseSwitch(rest[0]), ...rest.slice(1)].filter(Boolean).join(' ')
+    case '拉黑群':
+      return `blacklist add ${value}`.trim()
+    case '取消拉黑群':
+      return `blacklist remove ${value}`.trim()
+    case '群黑名单':
+      return 'blacklist list'
+    case '每日上限':
+      return `limit daily ${value}`.trim()
+    case '群每日上限':
+      return `limit group ${value}`.trim()
+    default:
+      return ''
+  }
+}
+
+function normalizeChineseSwitch(value: string | undefined): string {
+  if (value === '开' || value === '开启' || value === '打开' || value === 'on') return 'on'
+  if (value === '关' || value === '关闭' || value === 'off') return 'off'
+  return ''
+}
+
+function chineseConfigUsage(): string {
+  return [
+    '用法：',
+    '/萌绘生图 地址 <baseURL>',
+    '/萌绘生图 模型 <模型ID>',
+    '/萌绘生图 密钥 <API Key>',
+    '/萌绘生图 查看',
+    '/萌绘生图 清除密钥',
+    '/萌绘生图 总开关 开|关',
+    '/萌绘生图 群开关 开|关 [群ID]',
+    '/萌绘生图 拉黑群 <群ID>',
+    '/萌绘生图 取消拉黑群 <群ID>',
+    '/萌绘生图 群黑名单',
+    '/萌绘生图 每日上限 <数量>',
+    '/萌绘生图 群每日上限 <数量>'
+  ].join('\n')
 }

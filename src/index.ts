@@ -18,6 +18,8 @@ const app = router.group({
 app.use('st', () => import('./response/st'))
 app.use('tst', () => import('./response/tst'))
 app.use('stcfg', () => import('./response/config'))
+app.use('萌绘help', () => import('./response/help'))
+app.use('萌绘生图', () => import('./response/yumepic'))
 
 export default defineChildren({
   register() {

@@ -31,10 +31,12 @@ npm test
 
 ## 使用命令
 
+主命令前缀为 `/萌绘生图 xxx`，推荐使用中文命令；旧版 `/st`、`/tst`、`/stcfg` 仅作为兼容入口保留。
+
 ### 文生图
 
 ```text
-/st 一只玻璃质感的未来城市
+/萌绘生图 文生图 一只玻璃质感的未来城市
 ```
 
 ### 图生图
@@ -42,36 +44,43 @@ npm test
 发送带图片的消息：
 
 ```text
-/tst 改成赛博朋克风格
+/萌绘生图 图生图 改成赛博朋克风格
 ```
 
 或回复一条图片消息：
 
 ```text
-/tst 改成水彩插画
+/萌绘生图 图生图 改成水彩插画
 ```
 
 图生图最多读取 4 张参考图，优先使用当前消息内的图片；当前消息没有图片时，会尝试通过 `ReplyId + history.list` 读取被回复消息里的图片。回复图片读取依赖平台适配器的历史消息能力。
+
+总帮助：
+
+```text
+/萌绘help
+/萌绘生图 帮助
+```
 
 ## 配置命令
 
 仅机器人主人（`IsMaster`）可以修改配置。
 
 ```text
-/stcfg baseURL <url>
-/stcfg model <modelId>
-/stcfg key <apiKey>
-/stcfg show
-/stcfg clear key
+/萌绘生图 地址 <baseURL>
+/萌绘生图 模型 <modelId>
+/萌绘生图 密钥 <apiKey>
+/萌绘生图 查看
+/萌绘生图 清除密钥
 ```
 
 示例：
 
 ```text
-/stcfg baseURL https://api.example.com
-/stcfg model gpt-image-2
-/stcfg key sk-xxxx
-/stcfg show
+/萌绘生图 地址 https://api.example.com
+/萌绘生图 模型 gpt-image-2
+/萌绘生图 密钥 sk-xxxx
+/萌绘生图 查看
 ```
 
 `baseURL` 会自动规范化：
@@ -97,25 +106,27 @@ npm test
 仅 `IsMaster` 可执行以下命令：
 
 ```text
-/stcfg enable on|off
-/stcfg group on|off [groupId]
-/stcfg blacklist add <groupId>
-/stcfg blacklist remove <groupId>
-/stcfg blacklist list
-/stcfg limit daily <number>
-/stcfg limit group <number>
+/萌绘生图 总开关 开|关
+/萌绘生图 群开关 开|关 [群ID]
+/萌绘生图 拉黑群 <群ID>
+/萌绘生图 取消拉黑群 <群ID>
+/萌绘生图 群黑名单
+/萌绘生图 每日上限 <数量>
+/萌绘生图 群每日上限 <数量>
 ```
 
 说明：
 
-- `/stcfg enable off`：关闭全局生图。
-- `/stcfg group off`：在群聊中关闭当前群；也可以写 `/stcfg group off <groupId>`。
-- `/stcfg blacklist add <groupId>`：加入群黑名单，优先级高于群开关。
-- `/stcfg limit daily 100`：设置全局每日最大生成图片数。
-- `/stcfg limit group 20`：设置每群每日最大生成图片数。
+- `/萌绘生图 总开关 关`：关闭全局生图。
+- `/萌绘生图 群开关 关`：在群聊中关闭当前群；也可以写 `/萌绘生图 群开关 关 <群ID>`。
+- `/萌绘生图 拉黑群 <群ID>`：加入群黑名单，优先级高于群开关。
+- `/萌绘生图 每日上限 100`：设置全局每日最大生成图片数。
+- `/萌绘生图 群每日上限 20`：设置每群每日最大生成图片数。
 - 限额设置为 `0` 表示不限量。
 
 成功生成并回图后才会记录用量，用量持久化到 `data/usage.json`，按本地日期自动切换。
+
+兼容旧命令仍保留：`/st`、`/tst`、`/stcfg`，新部署建议统一使用 `/萌绘生图 xxx`。
 
 ## 接口格式
 
