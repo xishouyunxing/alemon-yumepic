@@ -1,6 +1,8 @@
 import { Buffer } from 'node:buffer'
 import type { InputImage } from './provider'
 
+export const MAX_REFERENCE_IMAGES = 4
+
 export type MessageMediaItemLike = {
   Type?: string
   Url?: string
@@ -37,6 +39,7 @@ export async function imagesFromMedia(media: unknown): Promise<InputImage[]> {
     const mediaItem = item as MessageMediaItemLike
     if (mediaItem.Type !== 'image' || !mediaItem.Url) continue
     images.push(await downloadInputImage(mediaItem.Url, mediaItem.FileName, mediaItem.MimeType))
+    if (images.length >= MAX_REFERENCE_IMAGES) break
   }
   return images
 }

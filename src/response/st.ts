@@ -1,8 +1,10 @@
 import { useEvent, useMessage } from 'alemonjs'
 import { buildProviderRequest, parseCommand } from '../commands'
 import { loadConfig, missingConfig } from '../config'
+import { checkGenerationPolicy } from '../policy'
 import { generateText } from '../provider'
 import { sendImages, sendText } from '../reply'
+import { recordUsage } from '../usage'
 
 export default async () => {
   const [event, next] = useEvent({
@@ -27,10 +29,19 @@ export default async () => {
     return
   }
 
+  const denial = await checkGenerationPolicy(config, event.current)
+  if (denial) {
+    await sendText(message, denial)
+    return
+  }
+
   await sendText(message, 'Generating image...')
   try {
     const response = await generateText(config, buildProviderRequest(command.prompt, config))
     await sendImages(message, response)
+    if (response.images.length > 0) {
+      await recordUsage(event.current, response.images.length)
+    }
   } catch (error) {
     await sendText(message, `Generation failed: ${(error as Error).message}`)
   }

@@ -6,11 +6,25 @@ import { loadConfig, missingConfig, normalizeConfig, redactConfig, saveConfig } 
 
 describe('config', () => {
   it('normalizes defaults and clamps count', () => {
-    const config = normalizeConfig({ n: 99, quality: 'bad' as any, format: 'gif' as any, size: 'bad' })
+    const config = normalizeConfig({
+      n: 99,
+      quality: 'bad' as any,
+      format: 'gif' as any,
+      size: 'bad',
+      groupEnabled: { groupA: false, groupB: 'bad' } as any,
+      groupBlacklist: ['g1', 'g1', ''] as any,
+      dailyLimit: -1,
+      groupDailyLimit: '5' as any
+    })
     expect(config.quality).toBe('auto')
     expect(config.format).toBe('png')
-    expect(config.size).toBe('1024x1024')
+    expect(config.size).toBe('auto')
     expect(config.n).toBe(4)
+    expect(config.enabled).toBe(true)
+    expect(config.groupEnabled).toEqual({ groupA: false })
+    expect(config.groupBlacklist).toEqual(['g1'])
+    expect(config.dailyLimit).toBe(0)
+    expect(config.groupDailyLimit).toBe(5)
   })
 
   it('saves, loads, and redacts api key', async () => {

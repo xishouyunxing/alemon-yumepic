@@ -37,6 +37,26 @@ describe('extractInputImages', () => {
     const images = await extractInputImages({})
     expect(images).toEqual([])
   })
+
+  it('limits reference images to four', async () => {
+    let calls = 0
+    globalThis.fetch = (async () => {
+      calls += 1
+      return new Response(Buffer.from(`img${calls}`), { headers: { 'content-type': 'image/png' } })
+    }) as typeof fetch
+
+    const images = await extractInputImages({
+      MessageMedia: Array.from({ length: 6 }, (_, index) => ({
+        Type: 'image',
+        Url: `https://example.com/${index}.png`,
+        MimeType: 'image/png'
+      }))
+    })
+
+    expect(images).toHaveLength(4)
+    expect(calls).toBe(4)
+    expect(images.map(image => image.buffer.toString())).toEqual(['img1', 'img2', 'img3', 'img4'])
+  })
 })
 
 function mockFetch(text: string) {

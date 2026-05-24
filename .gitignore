@@ -3,4 +3,5 @@ lib/
 coverage/
 .env
 data/config.json
+data/usage.json
 data/*.tmp
