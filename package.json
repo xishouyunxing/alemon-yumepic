@@ -1,5 +1,5 @@
 {
-  "name": "alemonjs-image-plugin",
+  "name": "alemon-yumepic",
   "version": "0.1.0",
   "description": "AlemonJS image generation plugin",
   "main": "lib/index.js",

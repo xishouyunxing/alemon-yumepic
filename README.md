@@ -12,21 +12,36 @@
 
 ## 安装
 
+在你的 AlemonJS 机器人项目根目录安装插件：
+
+```bash
+npm install github:xishouyunxing/alemon-yumepic
+npx alemonc add apps alemon-yumepic
+```
+
+然后重启机器人，发送 `/萌绘help` 检查插件是否生效。
+
+如果你的环境不能使用 `alemonc add apps`，可以手动在 AlemonJS 项目的配置中启用：
+
+```yaml
+apps:
+  alemon-yumepic: true
+```
+
+## 本仓库开发
+
+如果你是克隆本仓库做二次开发，再执行：
+
 ```bash
 npm install
 npm run build
+npm test
 ```
 
 开发调试：
 
 ```bash
 npm run dev
-```
-
-测试：
-
-```bash
-npm test
 ```
 
 ## 使用命令
